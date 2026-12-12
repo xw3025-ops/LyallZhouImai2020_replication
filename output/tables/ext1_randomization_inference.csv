@@ -1,0 +1,7 @@
+"Estimand","Authors_est","Authors_SE","Normal_p","Own_est","RI_p"
+"TVET -> cash earned (E2)",0.053,0.023,0.023,0.053,0.019
+"UCT -> RR Pro-Tal vs Pro-Gov (E1)",-0.096,0.041,0.019,-0.097,0.018
+"UCT x TVET -> RR (E2)",-0.167,0.067,0.013,-0.17,0.009
+"UCT within TVET control -> RR (E2)",0.108,0.048,0.025,0.11,0.019
+"UCT -> violence justified, family (E2)",0.077,0.034,0.024,0.077,0.028
+"UCT -> disputes with neighbor (E2)",0.073,0.029,0.012,0.073,0.013

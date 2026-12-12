@@ -1,0 +1,7 @@
+"Estimand","Unweighted","IPW"
+"TVET -> cash earned (E2)",0.053,0.048
+"UCT -> RR Pro-Tal vs Pro-Gov (E1)",-0.097,-0.086
+"UCT x TVET -> RR (E2)",-0.17,-0.163
+"UCT within TVET control -> RR (E2)",0.11,0.106
+"UCT -> violence justified, family (E2)",0.077,0.077
+"UCT -> disputes with neighbor (E2)",0.073,0.07

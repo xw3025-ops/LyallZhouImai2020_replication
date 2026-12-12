@@ -24,69 +24,86 @@ kb  <- function(d, cap) {
   knitr::kable(d, format = "latex", booktabs = TRUE, caption = cap,
                align = c("l", rep("c", ncol(d) - 1)))
 }
+bal <- tab("balance_check.csv")
 ```
 
 **Replicated article.** Lyall, Jason, Yang-Yang Zhou, and Kosuke Imai. 2020. "Can Economic Assistance Shape Combatant Support in Wartime? Experimental Evidence from Afghanistan." *American Political Science Review* 114 (1): 126–43.
 
 **Code and data.** [GitHub repository link]
 
-Terminology and notation follow Gerber and Green (2012), cited below as FEDAI.
+In this paper, I replicate, test the robustness of, and extend Lyall, Zhou and Imai (2020). Governments and aid agencies fund economic programs to win the "hearts and minds" of civilians in war. However, there is little individual-level evidence that these programs change whom civilians support. The authors test this with a factorial field experiment among 2,597 at-risk youth in Kandahar, Afghanistan.
 
-## The Study
+They find that vocational training improved livelihoods only modestly and did not move combatant support. A cash transfer produced a boom-and-bust pattern, since support for the government rose after two weeks but reversed by seven months. However, cash combined with training increased support for the government. The authors conclude that aid works by signaling the government's resolve and competence, rather than by raising incomes.
 
-Lyall, Zhou and Imai (2020) ask whether economic aid can shift support for the Taliban relative to the Afghan government. They run a factorial field experiment with 2,597 young subjects in Kandahar. Vocational training (TVET) was assigned by blocked randomization within 10 blocks defined by training center, course length and gender. A one-time unconditional cash transfer (UCT) of \$75 was then randomly assigned among 1,168 subjects, blocking on TVET assignment and gender. Combatant support is measured indirectly with an endorsement experiment and a randomized response (RR) index, two weeks (Endline 1) and seven months (Endline 2) after the transfer. All estimates are intent-to-treat effects (ITT) from the blocked difference-in-means estimator (FEDAI eq. 3.10), with normal-approximation confidence intervals.
+I reproduce the main results, run two robustness checks, and extend the analysis to the complier average causal effect (CACE). Terminology and notation follow Gerber and Green (2012), cited as FEDAI.
 
-The paper makes three claims. First, TVET raises the chance of earning cash but does not change attitudes. Second, UCT makes subjects more pro-government at Endline 1, but this fades, and the cash group later reports more support for political and local violence. Third, cash combined with training produces the largest pro-government shift, since the treatment-by-treatment interaction between UCT and TVET on the RR index at Endline 2 is −16.7 percentage points.
+## Research Design
+
+- **Subjects.** 2,597 men and women, about 20 years old on average, selected for INVEST, a Mercy Corps program, as at risk because of their age, unemployment and shared Pashtun ethnicity with the Taliban.
+- **Random assignment.** Vocational training (TVET) was assigned by blocked randomization within 10 blocks defined by training center, course length and gender. An unconditional cash transfer (UCT) was then assigned among 1,168 subjects, blocking on TVET assignment and gender, so the UCT sample is a 2 × 2 factorial.
+- **Treatments.** TVET is a 3- or 6-month vocational course. UCT is a one-time transfer of \$75 through a mobile money account (M-Paisa), announced by SMS.
+- **Outcomes.** Economic outcomes and attitudes toward violence use direct questions. Combatant support is measured indirectly, with four pooled endorsement experiments and a randomized response (RR) index, which is the pro-Taliban minus the pro-government share after forced responses are removed.
+- **Timing.** Outcomes are measured two weeks (Endline 1) and seven months (Endline 2) after the transfer.
+- **Estimands.** The intent-to-treat effects (ITT) of TVET and of UCT, and their treatment-by-treatment interaction, which is the UCT effect among subjects assigned to TVET minus the UCT effect among controls.
 
 ## Replication of the Main Results
 
-I ran the authors' archived code in R 4.5. Table 1 shows that every estimate I checked in Figures 3 to 6 is reproduced to the third decimal, including the Bayesian endorsement estimates. The archive omits the subgroup and multiple-imputation endorsement fits, so I could not rerun the men-only discussion or the imputation appendix. These are not part of the main figures. I also wrote my own blocked difference-in-means function for the extensions, and it matches the authors' estimates within 0.003.
+**Randomization check.** Baseline covariates do not jointly predict assignment. Following FEDAI ch. 4, I compute an F-test of ten covariates with an RI p-value from 1,000 simulated random assignments, which gives p = `r sprintf("%.2f", bal$RI_p[1])` for TVET and p = `r sprintf("%.2f", bal$RI_p[2])` for UCT (Table 1).
 
 ```{r t1}
+d <- bal; names(d) <- c("Assignment", "F (covariates)", "RI p")
+kb(d, "Do baseline covariates jointly predict assignment?")
+```
+
+**Analytic choices.** The authors estimate each ITT with the blocked difference-in-means estimator (FEDAI eq. 3.10), without covariates, and report normal-approximation intervals. This choice is reasonable, since the covariates are balanced and the blocks already capture the main design features. For the RR index, each answer is transformed as $(Y_i - p_1)/(1 - p_1 - p_0)$ with $p_1 = p_0 = 1/6$. This removes the forced answers but inflates the variance 2.25 times. The SI handles attrition with multiple imputation and noncompliance with instrumental variables.
+
+**Reproduced results.** Running the authors' archived code in R 4.5 reproduces every estimate I checked in Figures 3 to 6 to the third decimal, including the Bayesian endorsement estimates (Table 2). The economic effects are small, since TVET raises the chance of earning cash by 5.3 points at Endline 2 and UCT even lowers household assets. UCT lowers the RR index by 9.6 points at Endline 1, meaning that cash recipients answer in a more pro-government way. By Endline 2 the marginal UCT effect is near zero, but the interaction is −16.7 points. This is because cash alone moves subjects not assigned to training 10.8 points toward the Taliban. UCT also raises support for violence and disputes with neighbors and local leaders.
+
+```{r t2}
 d <- tab("replication_main.csv"); names(d) <- c("Figure", "Estimand", "Reproduced [95% CI]", "Reported in text")
 kb(d, "Reproduced estimates versus the published article")
 ```
 
-## Extension 1: Randomization Inference
+The authors' attrition table also replicates. Assignment does not predict attrition at Endline 2 (p = 0.35 for TVET and 0.64 for UCT). However, subjects with missing outcomes have more education, are more often students, and own more assets (all p < 0.001).
 
-The headline results rest on large-sample standard errors. However, the RR index is noisy, since the forced-response design inflates the variance by a factor of 2.25, and the interaction splits the 1,168 UCT subjects into four cells. Therefore I use randomization inference (FEDAI ch. 3) and test the sharp null hypothesis of no effect for any subject with 5,000 simulated random assignments that follow the actual assignment procedure. TVET is reassigned within blocks, and UCT is reassigned within block-by-TVET strata. The sharp null of no effect does not apply to a treatment-by-treatment interaction, so I follow FEDAI ch. 9 and test the null hypothesis of a constant UCT effect, set equal to the estimated ATE of UCT (0.017).
+**Limits.** The archive omits the subgroup and imputation endorsement fits and the pair identifiers, so I could not rerun the men-only discussion or follow the finer matching. The balance table also codes landownership as `landowner == 2` on a 0/1 variable, which has no bearing on the results. My own blocked estimator, used below, matches the authors' within 0.003.
 
-Table 2 shows that the RI p-values range from 0.009 to 0.028 and are very close to the normal-approximation p-values. The interaction is the strongest result (p = 0.009), meaning that the UCT effect clearly differs between subjects assigned to TVET and those who were not. The archive does not include the quartet or pair identifiers, so my simulated assignments ignore the finer matching. Since matching usually reduces sampling variability, these p-values are likely conservative.
+## Robustness Check 1: Randomization Inference
 
-```{r t2}
+The headline results rest on large-sample standard errors. However, the RR index is noisy, and the interaction splits 1,168 subjects into four cells. Therefore I test the sharp null hypothesis of no effect for any subject with 5,000 simulated random assignments (FEDAI ch. 3), reassigning TVET within blocks and UCT within block-by-TVET strata. For the interaction, I follow FEDAI ch. 9 and test a constant UCT effect equal to its estimated ATE (0.017). The RI p-values range from 0.009 to 0.028 and closely match the normal-approximation p-values (Table 3, Figure 1). Since I ignore the unrecorded pair matching, these p-values are likely conservative.
+
+```{r t3}
 d <- tab("ext1_randomization_inference.csv")[, c(1, 2, 3, 4, 6)]
 names(d) <- c("Estimand", "Estimate", "SE", "Normal p", "RI p")
 kb(d, "Randomization inference p-values (5,000 simulated random assignments)")
 ```
 
-Figure 1 shows the same result visually, since each observed estimate sits in the tail of its sampling distribution under the null hypothesis.
-
 ```{r f1, fig.cap = "Sampling distributions under the sharp null hypothesis (5,000 simulated random assignments). The solid line is the observed estimate and the dashed line its mirror image. The interaction panel assumes a constant UCT effect of 0.017.", out.width = "100%"}
 knitr::include_graphics("../output/figures/fig1_ri.png")
 ```
 
-## Extension 2: Attrition
+## Robustness Check 2: Attrition
 
-Attrition is the main threat to this design. Outcomes are reported for only 71.7% of subjects at Endline 1 and 65.9% at Endline 2. The authors show that reporting rates do not differ by assignment, and they then use multiple imputation, which assumes that missingness is independent of potential outcomes given covariates (MIPO|X, FEDAI ch. 7). I check this in three steps.
+Outcomes are reported for only 71.7% of subjects at Endline 1 and 65.9% at Endline 2. Multiple imputation assumes that missingness is independent of potential outcomes given covariates (MIPO|X, FEDAI ch. 7), so I check the results in three ways.
 
-First, I ask whether assignment changes *who* reports, not only how many. I regress the reporting indicator $r_i$ on block, assignment, ten baseline covariates and their interactions with assignment, and I compute an RI p-value for the joint F-test of the interactions. Table 3 shows that none of the four tests rejects at 0.05, so the subjects who report in the treatment and control groups look alike. The weakest case is UCT at Endline 1 (p = 0.068). In a pooled model, baseline cash earnings is the only covariate that predicts reporting at Endline 2.
+First, I test whether assignment changes *who* reports. I regress the reporting indicator $r_i$ on assignment, block, ten covariates and their interactions with assignment. None of the RI p-values for the interactions falls below 0.05 (Table 4), so reporters in the treatment and control groups look alike.
 
-```{r t3}
+```{r t4}
 d <- tab("ext2a_differential_attrition.csv")
 names(d) <- c("Assignment (wave)", "Reporting rate, T", "Reporting rate, C", "Blocked diff.", "F (interactions)", "RI p")
 kb(d, "Does assignment predict which subjects report outcomes?")
 ```
 
-Second, I use inverse probability weighting under MIPO|X (FEDAI ch. 7). Each subject with a reported outcome is weighted by the inverse of its predicted probability of reporting, estimated within each assignment cell. Table 4 shows that the estimates move very little. The Endline 1 UCT effect moves the most, from −0.097 to −0.086, and no estimate changes sign.
+Second, inverse probability weighting under MIPO|X barely moves the estimates (Table 5). The largest change is the Endline 1 UCT effect, from −0.097 to −0.086.
 
-Third, I bound two binary outcomes (Table 5). Extreme value bounds make no assumption about the missing outcomes, and they are uninformative, roughly −0.3 to 0.35. However, trimming bounds (Lee 2009) stay above zero: [0.021, 0.062] for TVET on cash earned and [0.067, 0.087] for UCT on violence to defend family. Trimming bounds assume monotonic attrition, $r_i(1) \geq r_i(0)$ for all subjects (FEDAI eq. 7.19), and they target the ATE among Always-Reporters, a narrower estimand than the ATE for all subjects. The authors avoid them since monotonicity may fail. That is a fair concern, but reporting rates differ by less than three points, so only 2 to 4 percent of a group is trimmed. Therefore the conclusions survive any pattern of attrition that is not extreme.
-
-```{r t4}
+```{r t5}
 ipw <- tab("ext2b_ipw.csv"); names(ipw) <- c("Estimand", "Unweighted", "Inverse probability weighted")
 kb(ipw, "Inverse probability weighting under MIPO|X")
 ```
 
-```{r t5}
+Third, I bound two binary outcomes (Table 6). Extreme value bounds are uninformative, roughly −0.3 to 0.35. However, trimming bounds (Lee 2009) exclude zero, at [0.021, 0.062] for TVET on cash earned and [0.067, 0.087] for UCT on violence to defend family. They assume monotonic attrition, $r_i(1) \geq r_i(0)$ (FEDAI eq. 7.19), and target the ATE among Always-Reporters. The authors avoid them for this reason. However, reporting rates differ by less than three points, so only 2 to 4 percent of a group is trimmed. Figure 2 shows that every adjusted estimate keeps its sign.
+
+```{r t6}
 b <- tab("ext2c_bounds.csv")
 d <- data.frame(Estimand = b$Estimand, `Diff. in means` = b$dim, `Trimmed share (Q)` = b$trim,
                 `Trimming bounds` = sprintf("[%.3f, %.3f]", b$lee_lo, b$lee_hi),
@@ -94,24 +111,20 @@ d <- data.frame(Estimand = b$Estimand, `Diff. in means` = b$dim, `Trimmed share 
 kb(d, "Trimming bounds and extreme value bounds for binary outcomes (Endline 2, unblocked)")
 ```
 
-Figure 2 puts these checks side by side, and every adjusted estimate stays on the same side of zero as the published one.
-
 ```{r f2, fig.cap = "Published estimates with 95% confidence intervals, inverse probability weighted estimates, and trimming bounds for the two binary outcomes.", out.width = "100%"}
 knitr::include_graphics("../output/figures/fig2_attrition.png")
 ```
 
-## Extension 3: One-Sided Noncompliance and Excludability
+## Extension: One-Sided Noncompliance and Excludability
 
-Only about 60% of the subjects assigned to UCT used their M-Paisa account, so the ITT averages over Compliers and Never-Takers. Since subjects assigned to control could not receive cash, noncompliance is one-sided, and $\text{CACE} = \text{ITT}/\text{ITT}_D$ (FEDAI ch. 5). I measure $d_i$ with the authors' compliance measure (any account activity), so the 77 subjects assigned to UCT with no activity record drop out of this analysis. Table 6 shows that the CACE is about 1.6 to 1.8 times the ITT.
+Only about 60% of subjects assigned to UCT used their account, and subjects assigned to control could not receive cash. Under one-sided noncompliance, $\text{CACE} = \text{ITT}/\text{ITT}_D$ (FEDAI ch. 5), so the CACE is 1.6 to 1.8 times the ITT (Table 7). I measure $d_i$ by any account activity, which drops 77 subjects assigned to UCT with no record.
 
-The CACE rests on the excludability assumption, $Y_i(z=1, d=0) = Y_i(z=0, d=0)$ for Never-Takers. This is a real question here, since subjects were told by SMS that they had been selected for the transfer. Being told about cash could shift attitudes even among those who never withdrew it. Let $\delta = E[Y_i(z=1, d=0) - Y_i(z=0, d=0) \mid \text{Never-Takers}]$. Then $\text{ITT} = \text{ITT}_D \cdot \text{CACE} + (1 - \text{ITT}_D)\,\delta$, so $\text{CACE}(\delta) = [\text{ITT} - (1-\text{ITT}_D)\,\delta]/\text{ITT}_D$. The Endline 1 effect would vanish only if notification moved Never-Takers by −0.25 on the RR index, which is two and a half times the ITT itself. For the UCT effect within TVET control and the violence result, $\delta$ would need to be 0.28 and 0.19. These violations seem too large to be plausible, so the cash itself, and not only the message, likely drives the effects. However, any smaller violation in the same direction would make the true CACE smaller than Table 6 reports.
+The CACE assumes excludability, $Y_i(z=1, d=0) = Y_i(z=0, d=0)$. This is doubtful here, since the SMS alone could shift attitudes among Never-Takers. Let $\delta$ be the effect of assignment on Never-Takers, so that $\text{ITT} = \text{ITT}_D \cdot \text{CACE} + (1 - \text{ITT}_D)\,\delta$. The Endline 1 effect vanishes only if $\delta = -0.25$, two and a half times the ITT itself, and the other two effects need $\delta$ of 0.28 and 0.19 (Figure 3). Violations this large seem implausible, so the cash, and not only the message, likely drives the effects. However, a smaller violation in the same direction would make the true CACE smaller than Table 7 reports.
 
-```{r t6}
+```{r t7}
 d <- tab("ext3_cace.csv"); names(d) <- c("Estimand", "ITT", "ITT_D", "CACE", "Delta for zero CACE")
 kb(d, "CACE and the excludability violation needed to erase it")
 ```
-
-Figure 3 traces each CACE as the assumed violation grows, so the reader can judge which values of $\delta$ are plausible.
 
 ```{r f3, fig.cap = "CACE as a function of the direct effect of assignment on Never-Takers (delta). Filled dots assume excludability holds; open dots mark the violation that sets the CACE to zero.", out.width = "100%"}
 knitr::include_graphics("../output/figures/fig3_cace.png")
@@ -119,7 +132,7 @@ knitr::include_graphics("../output/figures/fig3_cace.png")
 
 ## Conclusion
 
-The results of Lyall, Zhou and Imai (2020) are fully reproducible from their archive. The main inferences also hold up under randomization inference, under inverse probability weighting and bounds for attrition, and under plausible violations of excludability. The remaining caution concerns timing and measurement rather than estimation. The UCT results reverse between the two follow-ups, and the interaction rests on one noisy index at one endline, so a longer panel would be the most useful next step. Finally, the balance table codes formal landownership as `landowner == 2` although the variable is 0/1, so that row shows zeros. This has no bearing on the main results.
+The results of Lyall, Zhou and Imai (2020) are fully reproducible, and they hold under randomization inference, adjustments for attrition, and plausible violations of excludability. The remaining caution concerns timing and measurement. The UCT effects reverse between the two follow-ups, and the interaction rests on one noisy index at one endline, so a longer panel would be the most useful next step.
 
 ## References
 

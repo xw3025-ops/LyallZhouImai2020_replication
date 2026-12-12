@@ -41,6 +41,10 @@ pick <- function(d, grp, q, qcol = "Question") d[d$Group == grp & d[[qcol]] == q
 f5_1 <- combineplot.ITTend1allplot; f5_2 <- combineplot.ITTend2allplot
 rep_rows <- list(
   list("Fig 3", "TVET -> cash earned, past month (E2)", pick(ITTend2all_econ1aplot$data, "TVET", "pastmonthincome_bi"), "5.3 pp [0.7, 9.8]"),
+  list("Fig 3", "TVET -> days worked, past month (E2)", pick(ITTend2all_econ1bplot$data, "TVET", "pastmonthdaysworked"), "1.13 [-0.01, 2.27]"),
+  list("Fig 4", "TVET -> landowner (E2)", pick(Assetsplot2ALL, "TVET", "landowner"), "5.7 pp [0.8, 10.6]"),
+  list("Fig 4", "UCT -> household assets, 0-12 (E2)", pick(Assetsplot2ALL, "UCT", "householdassets"), "-0.4 [-0.71, -0.09]"),
+  list("Fig 4", "UCT x TVET -> livestock, 0-6 (E2)", pick(Assetsplot2ALL, "INT", "livestock"), "-0.35 [-0.58, -0.12]"),
   list("Fig 5", "UCT -> endorsement support for Taliban (E1)", pick(f5_1, "UCT", "Endorse", "Estimate2"), "-12.8 pp [-24.3, -1.2]"),
   list("Fig 5", "UCT -> RR Pro-Tal vs Pro-Gov (E1)", pick(f5_1, "UCT", "RRaoggovdiff", "Estimate2"), "-9.6 pp [-17.6, -1.6]"),
   list("Fig 5", "UCT -> endorsement support for Taliban (E2)", pick(f5_2, "UCT", "Endorse", "Estimate2"), "4.5 pp [-0.4, 9.4]"),

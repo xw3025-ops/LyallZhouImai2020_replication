@@ -38,6 +38,28 @@ U1 <- E1[!is.na(E1$uct), ];         U2 <- E2[!is.na(E2$uct), ]
 U2$y_uo <- ifelse(U2$tvet == 0, U2$rrv, NA)  # UCT effect within TVET control
 st_u1 <- paste(U1$block, U1$tvet); st_u2 <- paste(U2$block, U2$tvet)
 
+# ---- 0b. Randomization check (FEDAI ch. 4) -------------------------
+# Do baseline covariates jointly predict assignment? F-test of the
+# covariates in a regression of assignment on block dummies, with an RI
+# p-value from simulated random assignments that follow the design.
+bal_f <- function(d, z) {
+  d$z <- z
+  r <- lm(z ~ factor(block), d)
+  f <- lm(as.formula(paste("z ~ factor(block) +", paste(covs, collapse = "+"))), d)
+  anova(r, f)$F[2]
+}
+bal_ri <- function(d, z, strata, sims = 1000, seed = 4724) {
+  set.seed(seed); obs <- bal_f(d, z)
+  dist <- replicate(sims, bal_f(d, permute_within(z, strata)))
+  c(F = obs, RI_p = mean(dist >= obs))
+}
+bal_tab <- rbind(
+  data.frame(Assignment = "TVET (all 2,597 subjects)", t(bal_ri(E1, E1$tvet, E1$block))),
+  data.frame(Assignment = "UCT (1,168 subjects)", t(bal_ri(U1, U1$uct, paste(U1$block, U1$tvet)))))
+bal_tab[-1] <- round(bal_tab[-1], 3)
+write.csv(bal_tab, file.path(OUT, "tables/balance_check.csv"), row.names = FALSE)
+print(bal_tab)
+
 # ---- 1. Randomization inference -----------------------------------
 # TVET permuted within block; UCT permuted within block x TVET status
 # (UCT was re-randomized blocking on TVET status and gender).
